@@ -64,6 +64,7 @@
     });
 
     checks = forAllSystems (pkgs: {
+      pages = self.packages.${pkgs.stdenv.hostPlatform.system}.pages;
       build = runnerFor pkgs;
       core-tests = pkgs.stdenv.mkDerivation {
         pname = "jumpscript-core-tests";
