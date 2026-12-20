@@ -37,5 +37,13 @@ export async function terminal(host, actions) {
 		}
 	})
 	if (matchMedia('(min-width: 820px) and (pointer: fine)').matches && document.activeElement === document.body && !location.hash) term.focus()
+	function syncCursor() {
+		term.options.cursorBlink = document.hasFocus() && host.matches(':focus-within')
+	}
+	host.addEventListener('focusin', syncCursor)
+	host.addEventListener('focusout', syncCursor)
+	window.addEventListener('blur', syncCursor)
+	window.addEventListener('focus', syncCursor)
+	syncCursor()
 	return display
 }
