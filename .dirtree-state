@@ -5,7 +5,6 @@ depth=4
 hide=[
 	.claude
 	.git
-	.jj
 ]
 
 annotate=[

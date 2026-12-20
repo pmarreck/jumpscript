@@ -19,3 +19,17 @@ Completed PLAN.md items retired by plan-retire, oldest retirement first.
 - [x] [Now] Roc .wasm.roc scripts build for wasm32 and run under wasmtime (done 2026-10-03 13:55 EDT, 3b796f1)
 - [x] [Now] Roc-luajit and Roc-wasm shebang tokens for extensionless Roc scripts (done 2026-10-04 13:30 EDT, 44bfce9)
 - [x] [Now] Zig runner replaces the Bash runner, with a plugin meta cache: warm run 180 ms to 1.1 ms (done 2026-10-04 15:45 EDT, 4bb74a5 + 4260ba8) (context: docs/plan_context/zig_runner.md)
+
+## Retired 2026-12-20
+
+- [x] [Now] End-to-end proof: dotfiles mandelbash ported to Roc as mandelroc (original unchanged; its name already says Bash); byte-identical output, warm run 7 ms vs 325 ms (done 2026-10-06 23:20 EDT)
+- [x] [Now] mandelroc and its test committed and pushed to dotfiles (dd2c3f2); its suite runs inside `nix develop`, and terminal_config_test was fixed to assert real shell state (972644e) (done 2026-10-06 23:40 EDT)
+- [x] [Now] Cached artifacts survive Nix garbage collection: after each build the runner scans the artifact for store paths and roots them in its cache entry (`nix build --offline --out-link .gcroot`); tests/test_gc_roots.sh checks registered roots, passes on Linux x86_64 and macOS aarch64 (done 2026-10-06 14:30 EDT)
+- [x] [Now] Build cache entries carry a toolchain digest (plugin files such as flake.nix/flake.lock, plus the build command), so a new pin rebuilds instead of running a binary whose glibc was garbage-collected; test_shebang_roundtrip uses a private cache (done 2026-10-06 11:20 EDT)
+- [x] [Now] Plugin pins nixos-24.05 to nixos-26.05 (Zig 0.16, Lean 4.29, GCC 15, Rust 1.95); Zig fixtures ported to 0.16; Crystal held at 1.18; every suite but Roc passes on macOS aarch64 (done 2026-10-04 17:25 EDT) (context: docs/plan_context/macos.md)
+- [x] [Now] Roc plugin procures its compiler and the WASI basic-cli platform from the roc_luajit flake; JUMPSCRIPT_ROC and JUMPSCRIPT_ROC_WASI_PLATFORM are optional overrides; every suite passes on Linux and macOS aarch64 with only nix and bash on PATH (done 2026-10-04 23:35 EDT) (context: docs/plan_context/macos.md)
+- [x] [Now] Plugins need only nix and bash before their flakes take over: pure-Bash helpers in plugins/_lib, tests run plugins with a PATH of just nix and bash, Moon gets Lua from its flake (done 2026-10-04 17:01 EDT)
+- [x] [Now] Run the runner's own suites on macOS aarch64; portable mtimes in test_meta_cache (done 2026-10-04 16:13 EDT, b8941ad)
+- [x] [Now] Remove runner races: one build per cache entry, cache dirs created at mode 700, atomic meta.env and meta-cache writes (done 2026-10-04 16:07 EDT, 7a1f437) (context: docs/plan_context/zig_runner.md)
+- [x] [Now] --about prints version, purpose, OS and architecture (done 2026-10-04 16:02 EDT, 36a02ec)
+- [x] [Now] Retire stale Git guidance and review configuration and log formats for compatibility (impact: 1, exposure: 5, upfront: 1, carrying: 1, id: 01a293df94c373ef911843913906b701, done: 2026-12-20T09:33:53.347682883-05:00)

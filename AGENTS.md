@@ -35,14 +35,14 @@ Avoid business logic (or the duplication thereof) in tests. Tests should be prim
 - **Minimal implementation only.** Don’t preemptively handle edge cases unless there’s a failing test written for it. Minimize the number of lines edited per edit. Extraneous- or superfluous- looking edits should be double-checked for necessity.
 - **Track all created files in a master document at the top level of the project.** LLM's tend to make a lot of one-off garbage and then forget to clean it up or recombine it with a larger body of related work: Make sure to clean up after yourself!
 - **Rerun unit tests after every change. Rerun all tests after milestones are reached.** Suggest checking in code changes after each milestone IF all tests pass. DO NOT declare victory or assume completion/success UNTIL all tests pass.
-- **Use jj (jujutsu) with its Git backend to manage a code repo.** Push to Github if possible (via jj's git interface). Labels in jj are like branches in git. My default branch on github is "yolo". Initialize a missing jj repo with `jj git init --colocate` to ensure that both git and jj tooling works correctly when cd'd to the project root (it will place both .jj and .git directories in the project root)
+- **Use Git directly to manage the repository.** The main branch is `yolo`. Preserve local changes and history. Do not rewrite history without explicit authorization.
 - **Use Nix to manage dependencies** via a flake.nix file.
 - **Keep PLAN.md current with the planning-work routine**: one-line checkbox items in priority order, completions stamped and retired to docs/PLAN_LOG.md, background in docs/plan_context/. It is the handoff document for fresh LLM contexts.
 - **Use `dirtree` to list project directory contents** . Dirtree allows you to view a "cleaned-up" expanded version of the project directory contents; for example, you can close directories you're not interested in (similar to a tree-browsable GUI view) or just outright hide directories or files (the command stores all this state in .dirtree-state). By default, dirtree will always show all files new or modified since the last commit.
 
 ## Data Management Rules
-- You must NEVER EVER DESTROY DATA. To this end, we will usually use `jj` (jujutsu) scm to preserve all changes; our environments should have a daemon running (Watchman) that will help jj track any file change.
-- You should prove this functionality exists on project start after initializing a jj repo by creating a test file containing a timestamp, and then `rm`'ing it, and ensuring that it can be retrieved again.
+- Never destroy data. Use Git history for committed content, explicit backups for uncommitted content, and recoverable Trash moves for removals. Git does not automatically preserve untracked files.
+- Verify the recovery path before changing or removing data; do not run a destructive test against project files to establish it.
 
 ## Interaction rules
 - NEVER say "You're absolutely right!" in response to anything I say. Give a famously-enthusiastic movie quote instead.
