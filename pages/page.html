@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; connect-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<script type="application/json" id="frontmatter">@@META@@</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23102b40'/%3E%3Cpath d='M6 9l7 7-7 7m9 0h11' fill='none' stroke='%23aff578' stroke-width='3'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JumpScript · Run Zig like a script</title>
+<meta name="description" content="Edit and run a Zig script locally. See when JumpScript builds and when it reuses a binary.">
+<meta property="og:title" content="JumpScript · Run Zig like a script">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pmarreck.github.io/jumpscript/README.html">
+<meta property="og:description" content="Edit a Zig script, build it locally and see when the cache skips compilation.">
+<meta property="og:image" content="https://pmarreck.github.io/jumpscript/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zig source for a six by four floor beside its terminal output of 24 tiles.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#102b40;--blue:#193549;--green:#aff578;--mono:"Berkeley Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{background:#f8f7f0;color:var(--ink);margin:auto;max-width:1210px;padding:0 4vw 48px;font:17px/1.5 system-ui,sans-serif}
+header,.row,.hero,footer{display:flex;align-items:center;gap:18px}
+header{height:72px;border-bottom:1px solid #bac6c8;font:14px var(--mono)}
+header b{display:flex;align-items:center;gap:10px;margin-right:auto;letter-spacing:-1px;font-size:20px}
+a{color:inherit;text-underline-offset:4px}
+header a{text-decoration:none}a:hover{text-decoration:underline}
+.hero{margin:34px 0 28px;justify-content:space-between}
+.hero svg{width:23%;max-width:230px;flex:none}
+h1{font-size:clamp(40px,5.9vw,78px);line-height:1;letter-spacing:-.073em;margin:0 0 16px}
+h1 span{color:#007761}
+p{margin:8px 0}.intro{max-width:765px;color:#385064}
+#demo{display:grid;grid-template-columns:56% 44%;border-radius:18px;overflow:hidden;color:#fff;background:var(--ink);box-shadow:0 8px 0 #102b4015}
+section{min-width:0;padding:24px}
+section+section{background:var(--blue)}
+.row{justify-content:space-between;flex-wrap:wrap;gap:8px}
+h2{letter-spacing:-.04em}
+section h2,output,.tag{font:14px var(--mono);letter-spacing:.03em;margin:0;color:#c9deec}
+output{color:var(--green)}
+button,textarea,pre,code{font-family:var(--mono)}
+textarea:not([hidden]){display:block;font-size:clamp(13px,1.15vw,15px);line-height:1.6;resize:vertical;min-height:215px;width:100%;color:#ffedbb;background:#0b2233;padding:12px;border:1px solid #3b5567;border-radius:8px;tab-size:4}
+textarea,#tty{margin:18px 0}
+#tty{overflow:hidden;min-height:158px}
+#tty:focus-within{box-shadow:0 2px #80c7be}
+button{background:transparent;border:1px solid #85a1ae;border-radius:7px;min-height:43px;padding:8px 14px;cursor:pointer;color:white;font-size:14px}
+#run{background:var(--green);border-color:var(--green);color:var(--ink);font-weight:700}
+button:hover{filter:brightness(1.15);text-decoration:underline}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #f3aa22;outline-offset:3px}
+#hint,.fine{font-size:14px;color:#d1e2ee}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+article,details{max-width:820px;margin:32px auto}
+article pre{padding:16px;background:#e5ebe8;border-radius:8px}
+summary{cursor:pointer;font-weight:bold}details{border-top:1px solid #a7bbb9;padding-top:18px}
+@media(max-width:1000px){#demo{grid-template-columns:1fr}.hero svg{display:none}}
+@media(max-width:600px){section{padding:15px}body{font-size:16px}header{font-size:12px;gap:12px;height:58px}header b{font-size:16px}.hero{margin:24px 0 20px}textarea{font-size:14px;min-height:240px;padding:8px}}
+</style></head><body>
+<header><b><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#102b40"/><path d="M6 9l7 7-7 7m9 0h11" fill="none" stroke="#aff578" stroke-width="3"/></svg>JumpScript</b>
+<a href="#installation">Install</a><a href="https://github.com/pmarreck/jumpscript">GitHub ↗</a></header>
+<main>
+<div class="hero"><div><h1>Run Zig <span>like a script.</span></h1>
+<div class="intro">@@LEAD@@</div></div>
+<svg viewBox="0 0 230 164" role="img" aria-label="Six by four tile layout"><defs><pattern id="tile" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="27" height="27" rx="3" fill="#136c62"/></pattern></defs>
+<g transform="translate(46 2) skewY(13) skewX(-20)"><rect width="180" height="120" fill="url(#tile)"/><rect x="150" y="90" width="27" height="27" rx="3" fill="#aff578"/><path d="M157 103l5 5 9-11" stroke="#102b40" stroke-width="3" fill="none"/></g></svg></div>
+<div id="demo">
+<section>
+<div class="row"><h2>01 / tiles</h2><span class="tag">Zig 0.16.0</span></div>
+<pre id="fixture"><code>@@SCRIPT@@</code></pre>
+<textarea hidden id="source" maxlength="8192" aria-label="Zig source" rows="8" spellcheck="false" readonly></textarea>
+<div class="row"><button hidden id="run">▶ Run script</button>
+<button hidden id="stop">Stop</button><button hidden id="reset">Reset</button></div>
+</section>
+<section>
+<div class="row"><h2>02 / Terminal</h2><output id="status">Example</output></div>
+<div id="tty" hidden></div><pre id="result" aria-live="polite"></pre><pre id="example">@@CONSOLE@@</pre>
+<p class="fine">Run twice to see the cache hit. Edit the width and run again to rebuild.</p>
+<p id="hint" hidden>At the prompt, type <code>run</code> or <code>reset</code> and press Enter.</p>
+<p class="fine">Real Zig → WebAssembly. Single-file cache simulation. Local to this tab, with a 20-second limit.</p>
+</section>
+</div>
+<article>@@GUIDE@@</article>
+<details><summary>Runtime and licenses</summary><p>The browser uses the <a href="https://github.com/zigcc/play">zigcc/play build of Zig 0.16.0</a> and a temporary WASI filesystem. Each run gets an empty input stream. The cache models JumpScript by comparing the entire source of one file. The native CLI also tracks dependencies and uses Nix.</p><pre>@@LICENSE@@</pre></details>
+</main>
+<script type="text/plain" id="worker">@@WORKER@@</script>
+<script type="text/plain" id="kit">@@KIT@@</script>
+<script>@@GHOSTTY@@</script>
+<script>@@MAIN@@</script>
+</body></html>
