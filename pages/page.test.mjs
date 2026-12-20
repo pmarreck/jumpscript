@@ -1,3 +1,4 @@
+import {runInNewContext} from "node:vm"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -46,4 +47,12 @@ test('link previews use the public screenshot', () => {
 	const html = readFileSync('README.html','utf8')
 	assert.ok(html.includes('property="og:image" content="https://pmarreck.github.io/jumpscript/preview.png"'))
 	assert.equal(readFileSync('preview.png').readUInt32BE(16), 1200)
+})
+
+test('the browser demo includes the compiled Elm entry point', () => {
+	const html = readFileSync('README.html', 'utf8')
+	const code = html.split('<script id="elm-app">')[1]?.split('</script>')[0]
+	const context = {}
+	if (code) runInNewContext(code, context)
+	assert.equal(typeof context.Elm?.Main?.init, "function")
 })

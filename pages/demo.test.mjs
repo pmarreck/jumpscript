@@ -1,19 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {request, bounded, capture, dispatch} from './demo.mjs'
-
-const cached = {source:'first', artifact:Uint8Array.of(1)}
-test('unchanged scripts send only the artifact to the worker', () => {
-	assert.deepEqual(request('first', cached), {phase:'Cached', artifact:cached.artifact})
-})
-
-test('an edit replaces the artifact with new source', () => {
-	assert.deepEqual(request('second', cached), {phase:'Rebuild', source:'second'})
-})
-
-test('empty cache starts the first build', () => {
-	assert.deepEqual(request('first'), {phase:'First build', source:'first'})
-})
+import {bounded, capture, dispatch} from './demo.mjs'
 
 test('Wasm memory cannot grow beyond its assigned pages', () => {
 	// (module (memory (export "memory") 1))

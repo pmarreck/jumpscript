@@ -102,7 +102,9 @@ Each language is packaged as a plugin under `plugins/<Language>/<version>/plugin
 
 ## Rebuild the interactive guide
 
-Run `nix build .#pages` and open `result/README.html` offline. The build packages Zig 0.16.0, its standard library and Ghostty with the example above. The browser compiles Zig to WebAssembly and models the cache for one file in memory. It runs each invocation in a new worker with a 20-second limit.
+Run `nix build .#pages` and open `result/README.html` offline. The build packages the optimized Elm editor, Zig 0.16.0, its standard library and Ghostty with the example above. Open a local Zig file of up to 8192 bytes or edit the example. Enter one argument per line and supply standard input if your program reads it.
+
+The browser compiles Zig to WebAssembly and models the cache for one file in memory. Each run gets a new worker with a 20-second limit. Changing only the arguments or input reuses the compiled program. Use the native runner for plugins, tracked dependencies and host files.
 
 Run `./test` for the native and page tests. With Chromium on PATH, run `nix run .#browser-check` to exercise the interactive page. Set `CHROMIUM` to select a different executable.
 

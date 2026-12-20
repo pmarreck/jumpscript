@@ -11,6 +11,7 @@ const bundle = file => execFileSync("esbuild", [file, "--bundle", "--minify-whit
 const assets = Object.entries(kit()).map(([key, bytes]) => key + ":Uint8Array.from(atob('" + bytes.toString("base64") + "'),c=>c.charCodeAt(0))")
 const asset = path => read(process.env.PAGE_DEPS + "/" + path)
 const pieces = {
+	ELM: read(process.env.ELM_APP + "/elm.min.js"),
 	META: JSON.stringify({schema:1, kind:"guide", title:"JumpScript", sources:["README.md"]}).replaceAll("<", "\\u003c"),
 	GHOSTTY: asset("ghostty/dist/ghostty-web.umd.cjs"),
 	LICENSE: escape(["ghostty-web", asset("ghostty/LICENSE"), "Ghostty, Zig, zigcc/play", asset("licenses"), "@bjorn3/browser_wasi_shim", asset("wasi/LICENSE-MIT")].join("\n")),

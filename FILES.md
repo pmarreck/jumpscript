@@ -94,9 +94,14 @@
 | `tests/test_readme.sh` | Native integration check of the README shebang script. | Codex (2026-12-20) |
 | `pages/deps.nix` | Pinned browser compiler, WASI and Ghostty distributions and licenses. | Codex (2026-12-20) |
 | `pages/page.html`, `pages/generate.mjs`, `pages/kit.mjs` | Template, Markdown rendering and in-memory toolchain packaging for the generated README.html and index.html. | Codex (2026-12-20) |
-| `pages/demo.mjs`, `pages/terminal.mjs` | Worker lifecycle, cache decision, resource bounds and terminal actions. | Codex (2026-12-20) |
-| `pages/main.mjs`, `pages/worker.mjs`, `pages/zig.mjs` | Interactive example, worker entry point and Zig/WASI adapter. | Codex (2026-12-20) |
+| `pages/demo.mjs`, `pages/terminal.mjs` | Worker lifecycle, resource bounds and Ghostty rendering. | Codex (2026-12-20) |
+| `pages/main.mjs`, `pages/worker.mjs`, `pages/zig.mjs` | Browser ports, worker entry point and Zig/WASI adapter. | Codex (2026-12-20) |
 | `pages/demo.test.mjs`, `pages/assets.test.mjs`, `pages/page.test.mjs`, `pages/browser.mjs`, `pages/layout.mjs` | Unit, toolchain, static HTML and browser checks. | Codex (2026-12-20) |
 | `pages/preview.png` | Public link card captured from the working browser demo. | Codex (2026-12-20) |
+| `pages/elm/src/Session.elm`, `pages/elm/tests/SessionTest.elm` | Browser build decisions and their Elm unit tests. | Codex (2026-12-20) |
+| `pages/elm/elm.json`, `pages/elm/elm-srcs.nix`, `pages/elm/checks.nix` | Pinned Elm application dependencies and offline checks. | Codex (2026-12-20) |
+| `pages/elm/nix/elm-home.nix`, `pages/elm/nix/test-runner-srcs.nix` | Prepare the offline Elm package registry and test runner. | Codex (2026-12-20) |
+| `pages/elm/review/elm.json`, `pages/elm/review/elm-srcs.nix`, `pages/elm/review/src/ReviewConfig.elm` | Elm review rules and dependencies. | Codex (2026-12-20) |
+| `pages/elm/default.nix`, `pages/elm/src/Main.elm` | Optimized Elm application and its browser controls, run state and worker ports. | Codex (2026-12-20) |
 | `.push-checks`, `.push-test-inputs` | Require cached Nix build, core tests and page checks, including changes to README.md. | Codex (2026-12-20) |
 | `docs/.nojekyll`, `docs/README.html`, `docs/index.html`, `docs/preview.png` | Generated Pages deployment, verified against the Nix build. | Codex (2026-12-20) |

@@ -29,10 +29,12 @@
   in {
     packages = forAllSystems (pkgs: rec {
       default = runnerFor pkgs;
+      ui = import ./pages/elm { inherit pkgs; };
       pageDeps = pkgs.callPackage ./pages/deps.nix {};
       pages = pkgs.runCommand "jumpscript-pages" {
         nativeBuildInputs = [ pkgs.nodejs pkgs.pandoc pkgs.esbuild ];
         PAGE_DEPS = pageDeps;
+        ELM_APP = ui;
       } ''
         cp ${./pages}/*.{mjs,html,png} .
         cp ${./README.md} README.md
@@ -64,6 +66,7 @@
     });
 
     checks = forAllSystems (pkgs: {
+      elm = import ./pages/elm/checks.nix { inherit pkgs; };
       pages = self.packages.${pkgs.stdenv.hostPlatform.system}.pages;
       published = pkgs.runCommand "jumpscript-published" {} ''
         expected=${self.packages.${pkgs.stdenv.hostPlatform.system}.pages}
