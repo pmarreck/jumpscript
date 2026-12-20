@@ -109,3 +109,5 @@ Run `./test` for the native and page tests. With Chromium on PATH, run `nix run 
 ## License
 
 MIT
+
+[![Mechatron Prime CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fthelio-nixos.tail66c90.ts.net%2Fbadges%2Fjumpscript.json&style=for-the-badge)](https://thelio-nixos.tail66c90.ts.net/mechatron-prime/)

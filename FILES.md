@@ -98,4 +98,4 @@
 | `pages/main.mjs`, `pages/worker.mjs`, `pages/zig.mjs` | Interactive example, worker entry point and Zig/WASI adapter. | Codex (2026-12-20) |
 | `pages/demo.test.mjs`, `pages/assets.test.mjs`, `pages/page.test.mjs`, `pages/browser.mjs`, `pages/layout.mjs` | Unit, toolchain, static HTML and browser checks. | Codex (2026-12-20) |
 | `pages/preview.png` | Public link card captured from the working browser demo. | Codex (2026-12-20) |
-| `.push-checks`, `.push-test-inputs` | Require cached Nix build, core tests and page checks, including changes to README.md. | Codex (2026-12-20) |
+| `.mechatron-prime/targets`, `.push-test-inputs` | Share the Nix build, core tests and page checks between CI and the push hook, including changes to README.md. | Codex (2026-12-20) |
