@@ -1,86 +1,68 @@
-# JumpScript - Nix-Backed Compiled Script Runner
+# JumpScript
 
-JumpScript turns compiled languages into fast-launching scripts. It builds on first run (or when modified), caches the binary, and skips straight to execution thereafter. Nix provides reproducible toolchains for each language.
+Run Zig, Rust, C and nine other languages as executable scripts. JumpScript uses Nix to get the toolchain, builds on the first run and reuses the binary until the script or a tracked input changes. Save this Zig script as `tiles` to count the tiles in a 6 × 4 floor.
 
-## Installation
+```zig
+#!/usr/bin/env -S jumpscript Zig
+const std = @import("std");
 
-1. Make sure you have [Nix](https://nixos.org/download.html) installed.
-2. Either install the packaged runner with its bundled plugins:
-   ```bash
-   nix profile install github:pmarreck/jumpscript
-   ```
-   or clone this repository and build the runner, a small Zig binary, into `bin/jumpscript`:
-   ```bash
-   git clone https://github.com/pmarreck/jumpscript.git
-   cd jumpscript && ./build
-   ```
-3. For a clone, add the repository `bin/` directory to your PATH so the `jumpscript` launcher and bundled helper tools are discoverable. If you use [direnv](https://direnv.net/), allow the bundled `.envrc` to prepend the path automatically:
-   ```bash
-   cd jumpscript
-   direnv allow   # optional; keeps PATH scoped to this repo
-   ```
-   Otherwise, update your shell configuration or export the path manually:
-   ```bash
-   export PATH="$(pwd)/bin:$PATH"
-   ```
-   To persist the change, add that line to your shell rc (`~/.bashrc`, `~/.zshrc`, …).
-
-## Usage
-
-Create a script with a shebang line specifying the language (and optional dependency hints):
-
-```c
-#!/usr/bin/env -S jumpscript --no-runtime-deps C
-# nix: {
-#   buildInputs = [ pkgs.zlib ];
-#   pkgsBranch = "unstable";
-#   preferStatic = true;
-# }
-
-#include <stdio.h>
-
-int main(int argc, char *argv[]) {
-    printf("Hello, world!\n");
-    return 0;
+pub fn main() void {
+    const width = 6;
+    const height = 4;
+    std.debug.print("{d} tiles\n", .{width * height});
 }
 ```
 
-Make it executable and run it:
-
-```bash
-chmod +x hello.c
-./hello.c
+```console
+$ chmod +x tiles
+$ ./tiles
+24 tiles
+$ ./tiles
+24 tiles
 ```
 
-### Configuration flags & environment variables
+Change `width` to `8` and run `./tiles` again. JumpScript rebuilds it and prints `32 tiles`.
 
-Flags:
+## Installation
 
-- `--no-build-deps` – assume the compiler/toolchain (e.g. `clang`, `wat2wasm`) is already on `PATH` and skip the plugin’s Nix build shell.
-- `--no-runtime-deps` – assume the runtime (e.g. `luajit`, `wazero`) is globally available and skip the Nix runtime shell.
-- `--no-deps` – shorthand for both of the above.
+Install [Nix](https://nixos.org/download/) with flakes enabled and add JumpScript to your profile.
 
-When no flags are supplied, JumpScript boots the plugin’s flake-provided toolchains so scripts “just work.” Once you’ve installed the dependencies yourself, add the appropriate flags to get the faster, direct-exec path.
+```sh
+nix profile install github:pmarreck/jumpscript
+```
+
+Or build from a checkout and put the runner on your PATH for this shell.
+
+```sh
+git clone https://github.com/pmarreck/jumpscript.git
+cd jumpscript
+./build
+export PATH="$PWD/bin:$PATH"
+```
+
+The first build can download a toolchain. Only run scripts and plugins you trust. Native programs run with your permissions.
+
+## Running scripts
+
+Use `#!/usr/bin/env -S jumpscript <Language>` as the first line, or invoke the runner directly on the same script.
+
+```sh
+jumpscript run Zig tiles
+jumpscript --help
+jumpscript --about
+```
+
+Pass arguments after the script path. Before the language, use `--no-build-deps` or `--no-runtime-deps` to request host tools from plugins that support them. `--no-deps` requests both. The Zig plugin always uses its Nix build shell.
+
+## Cache and plugins
 
 A warm run (cached artifact, unchanged inputs) does not start the plugin at all: the runner caches each plugin's `meta` answer under `<cache root>/.meta`, keyed by the plugin directory's files, the script's path, mtime and size, the `--no-*` flags, `PATH` and every `JUMPSCRIPT_*` variable. A cached answer is also dropped when a dependency it declared changed or an absolute runtime path it names disappeared. A plugin whose answer depends on anything else should name that file in `deps`. Concurrent runs of the same script are safe: one builds while the others wait on the cache entry's lock, and cache directories are created at mode 700 in one step.
-
-On the first run JumpScript compiles the script, stores the binary in the cache, and executes it. Subsequent runs skip straight to execution until the script or any tracked dependency changes.
 
 Environment variables:
 
 - `JUMPSCRIPT_CACHE` – override the cache root (defaults to `${XDG_CACHE_HOME:-$HOME/.cache}/jumpscript-artifacts`).
 - `JUMPSCRIPT_PLUGINS_DIR` – point JumpScript at alternate bundled plugins.
 - `JUMPSCRIPT_USER_PLUGINS` – add a user plugin search root (defaults to `${XDG_DATA_HOME:-$HOME/.local/share}/jumpscript/plugins`).
-- `JUMPSCRIPT_DEBUG=1` – surface verbose diagnostics from the launcher and plugins.
-
-## Nix Header
-
-The `# nix:` header block is parsed as a Nix attrset and can contain:
-
-- `buildInputs`: List of dependencies to include in the build environment
-- `nativeBuildInputs`: List of build-time dependencies
-- `pkgsBranch`: Which nixpkgs branch to use (default: "nixpkgs-unstable")
-- `preferStatic`: Whether to prefer static linking (default: true)
 
 ## Supported Languages
 
@@ -99,22 +81,9 @@ The `# nix:` header block is parsed as a Nix attrset and can contain:
 - MoonScript
 - Roc (`jumpscript Roc` native, `jumpscript Roc-luajit` on LuaJIT, `jumpscript Roc-wasm` on wasmtime, so extensionless scripts name their backend in the shebang; under plain `Roc` a `name.lua.roc` or `name.wasm.roc` double extension also selects the backend, and a named backend that contradicts it is an error; the compiler (Roc with the LuaJIT backend) and the WASI copy of basic-cli come from the [roc_luajit](https://github.com/pmarreck/roc_luajit) flake, built on first use; `JUMPSCRIPT_ROC` and `JUMPSCRIPT_ROC_WASI_PLATFORM` override them; wasm scripts are basic-cli 0.23.0 apps)
 
-## CLI Reference
-
-```
-jumpscript run [--no-build-deps|--no-runtime-deps|--no-deps] <Language[-Version]> <script> [args...]
-jumpscript --help
-jumpscript --about
-```
-
-- `--about` prints a one-line description of JumpScript’s purpose.
-- `--help` shows the currently effective cache root, plugin search paths, and the environment variables that override them (`JUMPSCRIPT_CACHE`, `JUMPSCRIPT_PLUGINS_DIR`, `JUMPSCRIPT_USER_PLUGINS`, plus the relevant XDG defaults). Use the `--no-*` flags to opt out of the plugin-provided build/runtime shells once you’ve installed the required tools yourself.
-
-All scripts should use the shebang form `#!/usr/bin/env -S jumpscript <Language>`. The optional `-Version` suffix selects a non-default plugin if one is present.
-
 ## Direnv Support
 
-The repository includes a `.envrc` that prepends the project directory to `PATH` so the local `jumpscript` executable is discovered automatically. If you use direnv, run `direnv allow` once per clone; otherwise the file has no effect.
+The repository includes a `.envrc` that prepends the project bin directory to `PATH` so the local `jumpscript` executable is discovered automatically. If you use direnv, run `direnv allow` once per clone; otherwise the file has no effect.
 
 ## Examples
 
@@ -128,6 +97,12 @@ OPENWEATHERMAP_APPID=your-token examples/weatherlean
 ## Adding New Languages
 
 Each language is packaged as a plugin under `plugins/<Language>/<version>/plugin`. Plugins emit metadata describing their build command, dependencies, and runtime requirements. See existing plugins for concrete examples.
+
+## Rebuild the interactive guide
+
+Run `nix build .#pages` and open `result/README.html` offline. The build packages Zig 0.16.0, its standard library and Ghostty with the example above. The browser compiles Zig to WebAssembly and models the cache for one file in memory. It runs each invocation in a new worker with a 20-second limit.
+
+Run `./test` for the native and page tests. With Chromium on PATH, run `nix run .#browser-check` to exercise the interactive page. Set `CHROMIUM` to select a different executable.
 
 ## License
 

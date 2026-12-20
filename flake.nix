@@ -27,7 +27,41 @@
       '';
     };
   in {
-    packages = forAllSystems (pkgs: { default = runnerFor pkgs; });
+    packages = forAllSystems (pkgs: rec {
+      default = runnerFor pkgs;
+      pageDeps = pkgs.callPackage ./pages/deps.nix {};
+      pages = pkgs.runCommand "jumpscript-pages" {
+        nativeBuildInputs = [ pkgs.nodejs pkgs.pandoc pkgs.esbuild ];
+        PAGE_DEPS = pageDeps;
+      } ''
+        cp ${./pages}/*.{mjs,html,png} .
+        cp ${./README.md} README.md
+        ln -s "$PAGE_DEPS/wasi" wasi
+        node generate.mjs
+        node --test *.test.mjs
+        mkdir "$out"
+        cp README.html preview.png "$out/"
+        ln "$out/README.html" "$out/index.html"
+      '';
+      browser-check = let
+        playwright = pkgs.fetchurl {
+          url = "https://registry.npmjs.org/playwright-core/-/playwright-core-1.56.1.tgz";
+          hash = "sha256-+mSOVEJ5bUFgxo3Pw5FO1SJPFHhSJkmT5jduKfAigjg=";
+        };
+        checks = pkgs.runCommand "jumpscript-browser-checks" {} ''
+          mkdir "$out"
+          tar xzf ${playwright} -C "$out"
+          cp ${./pages}/{layout,browser}.mjs "$out/"
+        '';
+      in pkgs.writeShellScriptBin "browser-check" ''
+        set -eu
+        export CHROMIUM="''${CHROMIUM:-$(command -v chromium)}"
+        cd ${pages}
+        for check in layout browser; do
+          ${pkgs.nodejs}/bin/node "${checks}/$check.mjs" "$@"
+        done
+      '';
+    });
 
     checks = forAllSystems (pkgs: {
       build = runnerFor pkgs;

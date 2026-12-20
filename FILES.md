@@ -91,3 +91,10 @@
 | `plugins/_lib/plugin_lib.bash` | Pure-Bash stand-ins (pl_cat, pl_heredoc, pl_matches, pl_body) for host tools plugins used before Nix. | Claude (2026-10-04) |
 | `tests/lib/host.bash` | `minimal_host_dir`: a PATH directory with only nix and bash for the integration tests. | Claude (2026-10-04) |
 | `tests/test_plugin_lib.sh` | Checks plugin_lib helpers against cat, tail and grep. | Claude (2026-10-04) |
+| `tests/test_readme.sh` | Native integration check of the README shebang script. | Codex (2026-12-20) |
+| `pages/deps.nix` | Pinned browser compiler, WASI and Ghostty distributions and licenses. | Codex (2026-12-20) |
+| `pages/page.html`, `pages/generate.mjs`, `pages/kit.mjs` | Template, Markdown rendering and in-memory toolchain packaging for the generated README.html and index.html. | Codex (2026-12-20) |
+| `pages/demo.mjs`, `pages/terminal.mjs` | Worker lifecycle, cache decision, resource bounds and terminal actions. | Codex (2026-12-20) |
+| `pages/main.mjs`, `pages/worker.mjs`, `pages/zig.mjs` | Interactive example, worker entry point and Zig/WASI adapter. | Codex (2026-12-20) |
+| `pages/demo.test.mjs`, `pages/assets.test.mjs`, `pages/page.test.mjs`, `pages/browser.mjs`, `pages/layout.mjs` | Unit, toolchain, static HTML and browser checks. | Codex (2026-12-20) |
+| `pages/preview.png` | Public link card captured from the working browser demo. | Codex (2026-12-20) |
