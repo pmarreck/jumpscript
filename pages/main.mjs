@@ -1,13 +1,7 @@
-import {terminal} from './terminal.mjs'
-import {request, dispatch} from './demo.mjs'
+import {Prompt} from "./terminal.mjs"
+import {dispatch} from './demo.mjs'
 
 const q = selector => document.querySelector(selector)
-const source = q('#source')
-const button = q('#run')
-const status = q('#status')
-const result = q('#result')
-let cached
-let display
 
 function workerFor(job) {
 	const code = [q('#worker').textContent]
@@ -20,63 +14,41 @@ function workerFor(job) {
 	}
 }
 
-const stop = q('#stop')
-const reset = q('#reset')
-let control
-
-async function launch() {
-	if (control) return
-	const script = source.value
-	const job = request(script, cached)
-	result.textContent = ""
-	q("#example").hidden = true
-	display?.("$ ./tiles")
-	control = new AbortController()
-	button.disabled = source.readOnly = true
-	stop.hidden = false
-	status.textContent = job.artifact ? 'Running…' : 'Compiling…'
-	const signal = AbortSignal.any([control.signal, AbortSignal.timeout(20000)])
-	try {
-		const reply = await dispatch(workerFor(job), job, signal)
-		cached = {source:script, artifact:reply.artifact}
-		result.textContent = reply.output
-		status.textContent = job.phase
-	} catch (error) {
-		if (error.name === 'AbortError') return
-		status.textContent = error.name === 'TimeoutError' ? 'Time limit reached' : 'Error'
-		result.textContent = error.message
-	} finally {
-		control = undefined
-		if (q('#example').hidden) display?.("$ ./tiles\n" + result.textContent)
-		stop.hidden = true
-		button.disabled = source.readOnly = false
-	}
-}
-
 if (window.Worker && window.WebAssembly && window.DecompressionStream && AbortSignal.timeout && AbortSignal.any) {
-	source.defaultValue = q("#fixture").textContent
-	q("#fixture").hidden = true
-	source.hidden = false
-	source.readOnly = button.hidden = reset.hidden = false
-	button.onclick = launch
-	stop.onclick = () => {
-		control?.abort()
-		status.textContent = 'Stopped'
-	}
-	reset.onclick = () => {
-		control?.abort()
-		cached = undefined
-		source.value = source.defaultValue
-		status.textContent = 'Example'
-		result.textContent = ''
-		q('#example').hidden = false
-		display?.(q('#example').textContent)
-	}
-	terminal(q('#tty'), {run:launch, reset:reset.onclick}).then(show => {
-		display = show
-		q('#hint').hidden = false
-		q('#example').classList.add('sr')
-		result.classList.add('sr')
-		show(result.textContent || q('#example').textContent)
-	}).catch(() => { q('#tty').hidden = true })
+	customElements.define("jump-terminal", Prompt)
+	const app = Elm.Main.init({
+		node:q('#demo'),
+		flags:{source:q('#fixture').textContent, transcript:q('#example').textContent},
+	})
+	let artifact
+	let active
+	app.ports.readFile.subscribe(async id => {
+		const input = q("#open-source")
+		const file = input.files[0]
+		input.value = ""
+		try {
+			app.ports.incoming.send({id, output:await file.text()})
+		} catch (error) {
+			app.ports.incoming.send({id, error:error.message})
+		}
+	})
+	app.ports.cancel.subscribe(id => {
+		if (active?.id === id) active.control.abort()
+	})
+	app.ports.launch.subscribe(async ({id, source, args, stdin}) => {
+		const job = source === null ? {artifact, args, stdin} : {source, args, stdin}
+		const control = new AbortController()
+		active = {id, control}
+		const signal = AbortSignal.any([control.signal, AbortSignal.timeout(20000)])
+		try {
+			const reply = await dispatch(workerFor(job), job, signal)
+			if (!(reply.artifact instanceof Uint8Array)) throw Error('Invalid compiler artifact')
+			artifact = reply.artifact
+			app.ports.incoming.send({id, output:reply.output})
+		} catch (error) {
+			if (!control.signal.aborted) app.ports.incoming.send({id, error:error.message})
+		} finally {
+			if (active?.id === id) active = undefined
+		}
+	})
 }

@@ -1,6 +1,7 @@
 // Only named actions cross this boundary. Program text cannot issue terminal controls.
-export async function terminal(host, actions) {
+async function terminal(host, actions, signal) {
 	await GhosttyWeb.init()
+	signal.throwIfAborted()
 	// Ghostty calls focus() inside open(), even on touch devices.
 	class Terminal extends GhosttyWeb.Terminal {
 		focus() { if (this.ready) super.focus() }
@@ -14,7 +15,12 @@ export async function terminal(host, actions) {
 	term.ready = true
 	const fit = () => term.resize(Math.max(20, Math.floor(host.clientWidth / 10)), 8)
 	fit()
-	new ResizeObserver(fit).observe(host)
+	const observer = new ResizeObserver(fit)
+	observer.observe(host)
+	signal.addEventListener("abort", () => {
+		observer.disconnect()
+		term.dispose()
+	}, {once:true})
 	let line = ''
 	function display(text) {
 		line = ''
@@ -40,10 +46,35 @@ export async function terminal(host, actions) {
 	function syncCursor() {
 		term.options.cursorBlink = document.hasFocus() && host.matches(':focus-within')
 	}
-	host.addEventListener('focusin', syncCursor)
-	host.addEventListener('focusout', syncCursor)
-	window.addEventListener('blur', syncCursor)
-	window.addEventListener('focus', syncCursor)
+	host.addEventListener('focusin', syncCursor, {signal})
+	host.addEventListener('focusout', syncCursor, {signal})
+	window.addEventListener('blur', syncCursor, {signal})
+	window.addEventListener('focus', syncCursor, {signal})
 	syncCursor()
 	return display
+}
+
+export class Prompt extends HTMLElement {
+	disconnectedCallback() {
+		this.controller.abort()
+		this.draw = undefined
+	}
+	set transcript(text) {
+		this.current = text
+		this.draw?.(text)
+	}
+	async connectedCallback() {
+		this.controller = new AbortController()
+		const {signal} = this.controller
+		try {
+			this.draw = await terminal(this, {
+				run: () => this.dispatchEvent(new Event('execute')),
+				reset: () => this.dispatchEvent(new Event('restore')),
+			}, signal)
+			this.draw(this.current)
+		} catch {
+			if (signal.aborted) return
+			this.dispatchEvent(new Event("unavailable"))
+		}
+	}
 }

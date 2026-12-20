@@ -17,17 +17,17 @@ async function library(bytes) {
 	return root
 }
 
-function execute(bytes, args, mounts) {
+function execute(bytes, args, mounts, stdin = '') {
 	const output = capture(8192)
 	const sink = new ConsoleStdout(output.write)
-	const wasi = new WASI(args, [], [new OpenFile(new File([])), sink, sink, ...mounts], {debug:false})
+	const wasi = new WASI(args, [], [new OpenFile(new File(new TextEncoder().encode(stdin))), sink, sink, ...mounts], {debug:false})
 	const pagesPerMiB = 16
 	const limitMiB = mounts.length ? 256 : 32
 	const instance = new WebAssembly.Instance(bounded(bytes, limitMiB * pagesPerMiB), {
 		wasi_snapshot_preview1: wasi.wasiImport,
 	})
 	const code = wasi.start(instance)
-	if (code) throw Error(output.text() || 'Exit ' + code)
+	if (code) throw Error(['Exit ' + code, output.text()].filter(Boolean).join('\n'))
 	return output.text()
 }
 
@@ -45,6 +45,6 @@ export async function compile(script, {zig, rt, library: archive}) {
 	return cwd.dir.contents.get('main.wasm').data
 }
 
-export function run(bytes) {
-	return execute(bytes, ['./tiles'], [])
+export function run(bytes, args = [], stdin) {
+	return execute(bytes, ['./tiles', ...args], [], stdin)
 }

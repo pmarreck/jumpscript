@@ -11,4 +11,5 @@ chmod +x "$work/tiles"
 result="$(PATH="$PWD/bin:$PATH" JUMPSCRIPT_CACHE="$work/cache" "$work/tiles" 2>&1)"
 [[ "$result" == *"24 tiles"* ]] || { printf 'Expected 24 tiles, got %s\n' "$result" >&2; exit 1; }
 
-nix build .#pages --no-link -L
+system=$(nix eval --impure --raw --expr builtins.currentSystem)
+nix build .#pages ".#checks.$system.elm" --no-link -L

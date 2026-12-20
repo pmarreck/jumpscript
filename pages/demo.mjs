@@ -1,9 +1,3 @@
-export function request(source, cached) {
-	if (!cached) return {phase:'First build', source}
-	if (source !== cached.source) return {phase:'Rebuild', source}
-	return {phase:'Cached', artifact:cached.artifact}
-}
-
 // Zig emits one unbounded wasm32 memory. Replace its limits before instantiation.
 export function bounded(bytes, maxPages) {
 	const memorySection = 5

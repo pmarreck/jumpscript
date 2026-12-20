@@ -9,3 +9,5 @@ zig-out
 zig-pkg
 /bin/jumpscript
 /inbox/
+
+elm-stuff/
