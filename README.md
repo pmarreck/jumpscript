@@ -21,6 +21,8 @@ $ ./tiles
 24 tiles
 ```
 
+[Edit and run this Zig script in your browser](https://pmarreck.github.io/jumpscript/README.html) · The self-contained page is about 12 MiB.
+
 Change `width` to `8` and run `./tiles` again. JumpScript rebuilds it and prints `32 tiles`.
 
 ## Installation

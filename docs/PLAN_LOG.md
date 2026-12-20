@@ -33,3 +33,4 @@ Completed PLAN.md items retired by plan-retire, oldest retirement first.
 - [x] [Now] Remove runner races: one build per cache entry, cache dirs created at mode 700, atomic meta.env and meta-cache writes (done 2026-10-04 16:07 EDT, 7a1f437) (context: docs/plan_context/zig_runner.md)
 - [x] [Now] --about prints version, purpose, OS and architecture (done 2026-10-04 16:02 EDT, 36a02ec)
 - [x] [Now] Retire stale Git guidance and review configuration and log formats for compatibility (impact: 1, exposure: 5, upfront: 1, carrying: 1, id: 01a293df94c373ef911843913906b701, done: 2026-12-20T09:33:53.347682883-05:00)
+- [x] [Now] Build and verify the [interactive Zig README](https://pmarreck.github.io/jumpscript/README.html) on GitHub Pages and update the repository description (impact: 5, exposure: 10, upfront: 6, carrying: 3, id: 01a293caf25f74a5b4cca97cc67b5506, commit: 99dcf79, done: 2026-12-20T10:02:16.225104937-05:00)

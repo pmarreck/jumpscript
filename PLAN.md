@@ -4,7 +4,6 @@ Open work for jumpscript, highest priority first. Managed with the planning-work
 Legacy items of unknown age received IDs on 2026-12-20.
 
 ## Now
-- [ ] Build and verify the interactive Zig README on GitHub Pages and update the repository description (impact: 5, exposure: 10, upfront: 6, carrying: 3, id: 01a293caf25f74a5b4cca97cc67b5506)
 - [ ] Cold Roc builds print the compiler's "0 errors and 0 warnings ... successfully building" chatter to stderr; show it only on failure (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a293caf0357636be4b9cd527336589)
 - [ ] Toolchain pins (BDFN walking brief V3, 2026-10-06): repository-level pins are each plugin's own flake.nix and flake.lock, a CLI command updates them, a script may override with a nixpkgs commit hash in a comment; draft the lookup rules for BDFN, then implement (INTENT.md) (impact: 5, exposure: 5, upfront: 7, carrying: 4, context: docs/plan_context/toolchain_pins.md, id: 01a10f5e4a007000801cf214cf8748c4)
 - [ ] Offline runs: a warm script runs and rebuilds with networking disabled; add a test that runs it in a network namespace, and fix what needs the network (INTENT.md) (impact: 5, exposure: 5, upfront: 4, carrying: 2, id: 01a293caf06170d89e5f709ef8ae5857)
