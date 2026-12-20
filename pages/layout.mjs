@@ -70,10 +70,27 @@ try {
 		console.log('Layout passed at', width)
 		await page.close()
 	}
-	const linked = await browser.newPage()
+	const linked = await browser.newPage({viewport:{width:1360,height:860}})
 	await linked.goto(url + '#installation')
 	await linked.locator('#tty canvas').first().waitFor()
 	assert.equal(await linked.locator('#tty:focus-within').count(), 0)
+	// Capture Ghostty's copy-on-select without changing the system clipboard.
+	const initial = await linked.evaluate(() => {
+		Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text => { window.copied = text }}})
+		document.querySelector('#tty').scrollIntoView()
+		return scrollY
+	})
+	assert.ok(initial > 0)
+	const canvas = await linked.locator('#tty canvas').first().boundingBox()
+	const firstRow = canvas.y + 7
+	await linked.mouse.move(canvas.x + 3, firstRow)
+	await linked.mouse.down()
+	const pressed = await linked.evaluate(() => scrollY)
+	await linked.mouse.move(canvas.x + 58, firstRow)
+	await linked.mouse.up()
+	const selected = await linked.evaluate(() => [scrollY, window.copied])
+	assert.deepEqual([pressed, ...selected], [initial, initial, '$ chmo'], 'Drag should keep the first line under the pointer')
+	console.log('Scrolled terminal selection passed')
 	await linked.close()
 	const fallback = await browser.newPage({javaScriptEnabled:false, viewport:{width:360,height:760}})
 	await fallback.goto(url)

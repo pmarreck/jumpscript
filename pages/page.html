@@ -39,7 +39,7 @@ output{color:var(--green)}
 button,textarea,pre,code{font-family:var(--mono)}
 textarea:not([hidden]){display:block;font-size:clamp(13px,1.15vw,15px);line-height:1.6;resize:vertical;min-height:215px;width:100%;color:#ffedbb;background:#0b2233;padding:12px;border:1px solid #3b5567;border-radius:8px;tab-size:4}
 textarea,#tty{margin:18px 0}
-#tty{overflow:hidden;min-height:158px}
+#tty{position:relative;overflow:hidden;min-height:158px}
 #tty,#tty [contenteditable],#tty textarea{caret-color:transparent}
 #tty:focus-within{box-shadow:0 2px #80c7be}
 button{background:transparent;border:1px solid #85a1ae;border-radius:7px;min-height:43px;padding:8px 14px;cursor:pointer;color:white;font-size:14px}
