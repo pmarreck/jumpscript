@@ -6,6 +6,7 @@ import Html.Attributes exposing (attribute, class, disabled, hidden, id, maxleng
 import Html.Events exposing (onClick, onInput)
 import Json.Decode as D
 import Json.Encode as Encode
+import LineEditor
 import Session exposing (Build(..))
 
 
@@ -35,7 +36,7 @@ type Status
 
 
 type alias Model =
-    { example : Example, source : String, arguments : String, stdin : String, status : Status, cached : Maybe String, serial : Int, terminal : Bool }
+    { example : Example, source : String, arguments : String, stdin : String, status : Status, cached : Maybe String, serial : Int, terminal : Bool, editor : LineEditor.Editor, invalid : Bool, columns : Int }
 
 
 type Msg
@@ -43,6 +44,9 @@ type Msg
     | Arguments String
     | Stdin String
     | OpenFile Int
+    | Keys String
+    | Paste String
+    | Columns Int
     | Unavailable
     | Run
     | Reset
@@ -64,15 +68,50 @@ init : D.Value -> ( Model, Cmd Msg )
 init flags =
     case D.decodeValue (D.map2 Example (D.field "source" D.string) (D.field "transcript" D.string)) flags of
         Ok example ->
-            ( Model example example.source "" "" Ready Nothing 0 True, Cmd.none )
+            ( Model example example.source "" "" Ready Nothing 0 True emptyEditor False 36, Cmd.none )
 
         Err problem ->
-            ( Model (Example "" "") "" "" "" (Failed (D.errorToString problem)) Nothing 0 False, Cmd.none )
+            ( Model (Example "" "") "" "" "" (Failed (D.errorToString problem)) Nothing 0 False emptyEditor False 36, Cmd.none )
+
+
+emptyEditor : LineEditor.Editor
+emptyEditor =
+    LineEditor.init { limit = 64, historyLimit = 10 }
+
+
+submit : String -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+submit line ( model, commands ) =
+    let
+        ( next, command ) =
+            case line of
+                "run" ->
+                    update Run model
+
+                "reset" ->
+                    update Reset model
+
+                _ ->
+                    ( { model | invalid = True }, Cmd.none )
+    in
+    ( next, Cmd.batch [ commands, command ] )
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
+        Columns count ->
+            ( { model | columns = max 1 count }, Cmd.none )
+
+        Paste raw ->
+            ( { model | editor = LineEditor.paste raw model.editor }, Cmd.none )
+
+        Keys chunk ->
+            let
+                ( editor, lines ) =
+                    LineEditor.feed chunk model.editor
+            in
+            List.foldl submit ( { model | editor = editor }, Cmd.none ) lines
+
         Unavailable ->
             ( { model | terminal = False }, Cmd.none )
 
@@ -96,7 +135,7 @@ update msg model =
             ( { model | status = Stopped }, cancel model.serial )
 
         Reset ->
-            ( { model | source = model.example.source, arguments = "", stdin = "", status = Ready, cached = Nothing }, cancel model.serial )
+            ( { model | source = model.example.source, arguments = "", stdin = "", status = Ready, cached = Nothing, invalid = False }, cancel model.serial )
 
         Run ->
             case model.status of
@@ -116,7 +155,7 @@ update msg model =
                         serial =
                             model.serial + 1
                     in
-                    ( { model | serial = serial, status = Running build }
+                    ( { model | serial = serial, status = Running build, invalid = False }
                     , launch { id = serial, source = Session.input build, stdin = model.stdin, args = String.lines model.arguments |> List.filter (not << String.isEmpty) }
                     )
 
@@ -207,7 +246,15 @@ view model =
             [ div [ class "row" ]
                 [ h2 [] [ text "02 / Terminal" ], node "output" [ id "status" ] [ text status ], span [ id "exit", class "tag" ] [ text exit ] ]
             , if model.terminal then
-                node "jump-terminal" [ Html.Events.on "unavailable" (D.succeed Unavailable), id "tty", Html.Attributes.property "transcript" (Encode.string transcript), Html.Events.on "execute" (D.succeed Run), Html.Events.on "restore" (D.succeed Reset) ] []
+                node "jump-terminal"
+                    [ Html.Events.on "unavailable" (D.succeed Unavailable)
+                    , id "tty"
+                    , Html.Attributes.property "screen" (screen model transcript)
+                    , Html.Events.on "columns" (D.map Columns (D.field "detail" D.int))
+                    , Html.Events.on "keys" (D.map Keys (D.field "detail" D.string))
+                    , Html.Events.on "insert" (D.map Paste (D.field "detail" D.string))
+                    ]
+                    []
 
               else
                 text ""
@@ -232,6 +279,42 @@ view model =
                 ]
             , p [ class "fine" ] [ text "Real Zig → WebAssembly. Single-file cache simulation. Local to this tab, with a 20-second limit." ]
             ]
+        ]
+
+
+screen : Model -> String -> Encode.Value
+screen model transcript =
+    let
+        prompt : String
+        prompt =
+            "> "
+
+        prefix : Int
+        prefix =
+            String.length prompt
+
+        line : { text : String, cursor : Int }
+        line =
+            LineEditor.snapshot model.editor
+
+        point : { row : Int, column : Int }
+        point =
+            LineEditor.position { columns = model.columns, prefix = prefix } model.editor
+    in
+    Encode.object
+        [ ( "transcript"
+          , Encode.string
+                (if model.invalid then
+                    "Type run or reset."
+
+                 else
+                    transcript
+                )
+          )
+        , ( "prompt", Encode.string prompt )
+        , ( "line", Encode.string line.text )
+        , ( "up", Encode.int ((prefix + String.length line.text) // model.columns - point.row) )
+        , ( "column", Encode.int point.column )
         ]
 
 

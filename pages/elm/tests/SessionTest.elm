@@ -3,6 +3,7 @@ module SessionTest exposing (suite)
 import Expect
 import Json.Decode as D
 import Json.Encode as E
+import LineEditor
 import Session
 import Test exposing (Test, describe, test)
 
@@ -10,7 +11,15 @@ import Test exposing (Test, describe, test)
 suite : Test
 suite =
     describe "run session"
-        [ test "the first run compiles the edited source" <|
+        [ test "Enter submits the whole command after a split Left key and insertion" <|
+            \_ ->
+                LineEditor.init { limit = 64, historyLimit = 10 }
+                    |> LineEditor.feed "rn\u{001B}"
+                    |> Tuple.first
+                    |> LineEditor.feed "[Du\u{000D}"
+                    |> Tuple.second
+                    |> Expect.equal [ "run" ]
+        , test "the first run compiles the edited source" <|
             \_ ->
                 Session.start "edited" Nothing
                     |> Expect.equal (Session.FirstBuild "edited")

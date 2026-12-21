@@ -18,6 +18,11 @@ test('the demo offers a way to stop a running program', () => {
 	assert.ok(readFileSync('README.html','utf8').includes('id="stop"'))
 })
 
+test('the shared Elm line editor ships with its MIT notice', () => {
+	const html = readFileSync('README.html', 'utf8')
+	assert.ok(html.includes('LineEditor v1\nMIT License\n\nCopyright (c) 2025 Peter Marreck'))
+})
+
 test('Ghostty and the offline runtime ship with license notices', () => {
 	const html = readFileSync('README.html','utf8')
 	for (const name of ['GhosttyWeb', '2025 Coder', 'Zig contributors', 'zls-in-the-browser', 'browser_wasi_shim']) {

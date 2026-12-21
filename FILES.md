@@ -103,5 +103,6 @@
 | `pages/elm/nix/elm-home.nix`, `pages/elm/nix/test-runner-srcs.nix` | Prepare the offline Elm package registry and test runner. | Codex (2026-12-20) |
 | `pages/elm/review/elm.json`, `pages/elm/review/elm-srcs.nix`, `pages/elm/review/src/ReviewConfig.elm` | Elm review rules and dependencies. | Codex (2026-12-20) |
 | `pages/elm/default.nix`, `pages/elm/src/Main.elm` | Optimized Elm application and its browser controls, run state and worker ports. | Codex (2026-12-20) |
+| `pages/elm/nix/line-editor.nix` | Shared terminal line editor source and MIT license pins. | Codex (2026-12-20) |
 | `.push-checks`, `.push-test-inputs` | Require cached Nix build, core tests and page checks, including changes to README.md. | Codex (2026-12-20) |
 | `docs/.nojekyll`, `docs/README.html`, `docs/index.html`, `docs/preview.png` | Generated Pages deployment, verified against the Nix build. | Codex (2026-12-20) |
