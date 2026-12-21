@@ -20,6 +20,7 @@
 *{box-sizing:border-box}
 body{background:#f8f7f0;color:var(--ink);margin:auto;max-width:1210px;padding:0 4vw 48px;font:17px/1.5 system-ui,sans-serif}
 header,.row,.hero,footer{display:flex;align-items:center;gap:18px}
+footer{justify-content:center;color:#385064;font-size:14px}
 header{height:72px;border-bottom:1px solid #bac6c8;font:14px var(--mono)}
 header b{display:flex;align-items:center;gap:10px;margin-right:auto;letter-spacing:-1px;font-size:20px}
 a{color:inherit;text-underline-offset:4px}
@@ -94,6 +95,7 @@ summary{padding:12px 16px;border-radius:8px}summary:hover{background:#e5ebe8}det
 <article>@@GUIDE@@</article>
 <details><summary>Runtime and licenses</summary><p>The browser uses the <a href="https://github.com/zigcc/play">zigcc/play build of Zig 0.16.0</a> and a temporary WASI filesystem. Each run receives the arguments and standard input you enter. Blank argument lines are ignored. The cache models JumpScript by comparing the entire source of one file. The native CLI also tracks dependencies and uses Nix.</p><pre>@@LICENSE@@</pre></details>
 </main>
+<footer><p><a href="https://usgraphics.com/products/berkeley-mono">Berkeley Mono</a> by U.S. Graphics Company.</p></footer>
 <script type="text/plain" id="worker">@@WORKER@@</script>
 <script type="text/plain" id="kit">@@KIT@@</script>
 <script>@@GHOSTTY@@</script>

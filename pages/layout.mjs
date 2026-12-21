@@ -3,6 +3,89 @@ import {chromium} from './package/index.mjs'
 import {pathToFileURL} from 'node:url'
 const url = process.argv[2] || pathToFileURL('README.html').href
 
+async function block(page) {
+	// Flush Elm and Ghostty's animation frames on the controlled clock.
+	await page.clock.runFor(48)
+	return page.locator('#tty canvas').first().evaluate(canvas => {
+		const {width, height} = canvas
+		const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data
+		let x = width, y = height, right = -1, bottom = -1
+		for (let i = 0; i < pixels.length; i += 4) {
+			if (pixels[i] !== 0xa5 || pixels[i+1] !== 0xff || pixels[i+2] !== 0x90) continue
+			const col = i / 4 % width, row = Math.floor(i / 4 / width)
+			x = Math.min(x, col)
+			y = Math.min(y, row)
+			right = Math.max(right, col)
+			bottom = Math.max(bottom, row)
+		}
+		if (right < 0) throw Error('No painted block')
+		return [Math.round(x / (right - x + 1)), Math.round(y / (bottom - y + 1))]
+	})
+}
+
+async function editing(page) {
+	await page.clock.install({time:new Date('2026-01-01T00:00Z')})
+	await page.clock.pauseAt(new Date('2026-01-01T00:01Z'))
+	await page.goto(url)
+	await page.locator('#tty canvas').first().waitFor()
+	const [start, row] = await block(page)
+	assert.equal(start, 2)
+	await page.keyboard.type('rn')
+	await page.keyboard.press('ArrowLeft')
+	assert.deepEqual(await block(page), [3, row], 'Left places the block over n')
+	await page.keyboard.press('Home')
+	await page.keyboard.press('ArrowLeft')
+	await page.keyboard.press('Backspace')
+	assert.deepEqual(await block(page), [2, row], 'Protect the prompt prefix')
+	await page.keyboard.press('End')
+	await page.keyboard.press('ArrowRight')
+	await page.keyboard.press('Delete')
+	assert.deepEqual(await block(page), [4, row])
+	await page.keyboard.press('Enter')
+	await page.keyboard.type('draft')
+	await page.keyboard.press('ArrowLeft')
+	await page.keyboard.press('ArrowUp')
+	assert.deepEqual(await block(page), [4, 1], 'Recall rn')
+	await page.keyboard.press('ArrowDown')
+	assert.deepEqual(await block(page), [6, 1], 'Restore the draft cursor')
+	await page.keyboard.press('End')
+	assert.deepEqual(await block(page), [7, 1], 'Restore all five characters')
+	await page.keyboard.type('a'.repeat(22))
+	await page.keyboard.press('ArrowLeft')
+	assert.deepEqual(await block(page), [28, 1])
+	await page.setViewportSize({width:320,height:800})
+	await page.waitForFunction(() => document.querySelector('#tty canvas').width < 320)
+	assert.deepEqual(await block(page), [2, 2], 'Wrap after 26 columns')
+	await page.keyboard.press('Home')
+	assert.deepEqual(await block(page), [2, 1], 'Return to the first prompt row')
+	await page.keyboard.press('End')
+	await page.keyboard.press('ArrowLeft')
+	await page.setViewportSize({width:1280,height:800})
+	await page.waitForFunction(() => document.querySelector('#tty canvas').width > 320)
+	assert.deepEqual(await block(page), [28, 1], 'Resize preserves the insertion point')
+	const input = page.locator('#stdin')
+	await input.fill('πβ')
+	await input.press('ArrowLeft')
+	await input.press('a')
+	assert.equal(await input.inputValue(), 'πaβ')
+	await page.locator('#tty textarea').focus()
+	assert.deepEqual(await block(page), [28, 1], 'Refocus keeps the insertion point')
+	await page.keyboard.press('Enter')
+	await page.keyboard.type('ret')
+	await page.keyboard.press('ArrowLeft')
+	await page.locator('#tty textarea').evaluate(target => {
+		const clipboardData = new DataTransfer()
+		clipboardData.setData('text/plain', 'se\r\n')
+		target.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles:true, cancelable:true}))
+	})
+	await page.clock.runFor(48)
+	assert.equal(await input.inputValue(), 'πaβ', 'Pasted newline must not submit reset')
+	await page.keyboard.press('Enter')
+	await page.clock.runFor(48)
+	assert.equal(await input.inputValue(), '', 'Enter submits reset after mid-line paste')
+	console.log('Painted cursor, history, resize, native input and paste passed')
+}
+
 // Advance the browser clock by one Ghostty 0.4 blink interval per sample.
 async function cursorCycle(page, expected) {
 	const blinkMs = 530
@@ -27,6 +110,9 @@ async function cursorCycle(page, expected) {
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM})
 try {
+	const prompt = await browser.newPage()
+	await editing(prompt)
+	await prompt.close()
 	for (const width of [320,375,1280,3440]) {
 		const mobile = width < 500
 		const page = await browser.newPage({viewport:{width,height:width===3440 ? 1440 : 900}, hasTouch:mobile})
@@ -34,6 +120,13 @@ try {
 		await page.clock.pauseAt(new Date('2026-01-01T00:01Z'))
 		await page.goto(url)
 		await page.locator('#tty canvas').first().waitFor()
+		await page.evaluate(() => document.fonts.ready)
+		const font = await page.locator('#tty canvas').first().evaluate(canvas => canvas.getContext('2d').font)
+		assert.match(font, /"Berkeley Mono", ui-monospace, monospace/)
+		const credit = page.locator('footer a[href="https://usgraphics.com/products/berkeley-mono"]')
+		assert.ok(await credit.isVisible(), 'Visible Berkeley Mono credit at ' + width)
+		assert.equal(await credit.innerText(), 'Berkeley Mono')
+		assert.match(await page.locator('footer').innerText(), /by U\.S\. Graphics Company/)
 		assert.equal(await page.locator('#tty:focus-within').count(), mobile ? 0 : 1)
 		const transparent = 'rgba(0, 0, 0, 0)'
 		assert.notEqual(await page.locator('#source').evaluate(el => getComputedStyle(el).caretColor), transparent)

@@ -1,5 +1,5 @@
-// Only named actions cross this boundary. Program text cannot issue terminal controls.
-async function terminal(host, actions, signal) {
+// Program text cannot issue terminal controls.
+async function terminal(host, signal) {
 	await GhosttyWeb.init()
 	signal.throwIfAborted()
 	// Ghostty calls focus() inside open(), even on touch devices.
@@ -7,13 +7,16 @@ async function terminal(host, actions, signal) {
 		focus() { if (this.ready) super.focus() }
 	}
 	const term = new Terminal({
-		cols:36, rows:8, fontSize:15, fontFamily:'"Berkeley Mono", monospace',
+		cols:36, rows:8, fontSize:15, fontFamily:getComputedStyle(host).getPropertyValue('--mono').trim(),
 		theme:{background:'#193549',foreground:'#fff',yellow:'#ffc600',cursor:'#a5ff90'},
 	})
 	host.hidden = false
 	term.open(host)
 	term.ready = true
-	const fit = () => term.resize(Math.max(20, Math.floor(host.clientWidth / 10)), 8)
+	const fit = () => {
+		term.resize(Math.max(20, Math.floor(host.clientWidth / 10)), 8)
+		host.dispatchEvent(new CustomEvent('columns', {detail:term.cols}))
+	}
 	fit()
 	const observer = new ResizeObserver(fit)
 	observer.observe(host)
@@ -21,27 +24,21 @@ async function terminal(host, actions, signal) {
 		observer.disconnect()
 		term.dispose()
 	}, {once:true})
-	let line = ''
-	function display(text) {
-		line = ''
-		const plain = text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,'').trimEnd()
-		term.write('\x1b[2J\x1b[H' + plain.replaceAll('\n','\r\n') + '\r\n\x1b[33m> \x1b[0m')
+	function display({transcript, prompt, line, up, column}) {
+		const plain = transcript.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,'').trimEnd()
+		// Paint a trailing blank to complete a pending wrap at the right margin.
+		const lift = up ? '\x1b[' + up + 'A' : ''
+		term.write('\x1b[2J\x1b[H' + plain.replaceAll('\n','\r\n') + '\r\n\x1b[33m' + prompt +
+			'\x1b[0m' + line + ' ' + lift + '\x1b[' + (column + 1) + 'G')
 	}
-	term.onData(data => {
-		for (const key of data.slice(0,32)) {
-			if (key === '\r' || key === '\n') {
-				const command = line
-				line = ''
-				if (Object.hasOwn(actions, command)) actions[command]()
-				else display('Type run or reset.')
-			} else if (key === '\x7f' || key === '\b') {
-				if (line) { line = line.slice(0,-1); term.write('\b \b') }
-			} else if (/[a-z]/.test(key) && line.length < 12) {
-				line += key
-				term.write(key)
-			}
-		}
-	})
+	term.onData(detail => host.dispatchEvent(new CustomEvent('keys', {detail})))
+	// Ghostty normally forwards pasted newlines as keystrokes.
+	host.addEventListener('paste', event => {
+		event.preventDefault()
+		event.stopImmediatePropagation()
+		const detail = event.clipboardData?.getData('text/plain') ?? ''
+		host.dispatchEvent(new CustomEvent('insert', {detail}))
+	}, {capture:true, signal})
 	if (matchMedia('(min-width: 820px) and (pointer: fine)').matches && document.activeElement === document.body && !location.hash) term.focus()
 	function syncCursor() {
 		term.options.cursorBlink = document.hasFocus() && host.matches(':focus-within')
@@ -59,18 +56,15 @@ export class Prompt extends HTMLElement {
 		this.controller.abort()
 		this.draw = undefined
 	}
-	set transcript(text) {
-		this.current = text
-		this.draw?.(text)
+	set screen(frame) {
+		this.current = frame
+		this.draw?.(frame)
 	}
 	async connectedCallback() {
 		this.controller = new AbortController()
 		const {signal} = this.controller
 		try {
-			this.draw = await terminal(this, {
-				run: () => this.dispatchEvent(new Event('execute')),
-				reset: () => this.dispatchEvent(new Event('restore')),
-			}, signal)
+			this.draw = await terminal(this, signal)
 			this.draw(this.current)
 		} catch {
 			if (signal.aborted) return

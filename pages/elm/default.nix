@@ -2,6 +2,7 @@
 { pkgs ? import <nixpkgs> { } }:
 let
   elm = pkgs.elmPackages.elm;
+  editor = pkgs.callPackage ./nix/line-editor.nix {};
 in
 pkgs.stdenvNoCC.mkDerivation {
   pname = "jumpscript-ui";
@@ -10,6 +11,7 @@ pkgs.stdenvNoCC.mkDerivation {
     root = ./.;
     fileset = pkgs.lib.fileset.unions [ ./elm.json ./src ];
   };
+  postPatch = "cp ${editor.source} src/LineEditor.elm";
   nativeBuildInputs = [ elm pkgs.uglify-js ];
   buildPhase = import ./nix/elm-home.nix {
     inherit pkgs elm;
@@ -22,5 +24,6 @@ pkgs.stdenvNoCC.mkDerivation {
   installPhase = ''
     mkdir -p $out
     cp elm.min.js $out/
+    cp ${editor.license} $out/LineEditor-LICENSE
   '';
 }
