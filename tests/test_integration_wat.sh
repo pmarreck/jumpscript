@@ -91,7 +91,7 @@ test_wat_no_deps_shortcuts() {
 
 	stub_dir="$(make_temp_dir)"
 cat > "${stub_dir}/wat2wasm" <<'EOF_WAT2WASM'
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 touch "$(dirname "$0")/wat2wasm-invoked"
 out=""
 prev=""
@@ -114,7 +114,7 @@ EOF_WAT2WASM
 chmod +x "${stub_dir}/wat2wasm"
 
 cat > "${stub_dir}/wazero" <<'EOF_WAZERO'
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 echo "host wazero"
 EOF_WAZERO
 chmod +x "${stub_dir}/wazero"
