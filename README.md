@@ -104,7 +104,7 @@ Each language is packaged as a plugin under `plugins/<Language>/<version>/plugin
 
 Run `nix build .#pages` and open `result/README.html` offline. The build packages the optimized Elm editor, Zig 0.16.0, its standard library and Ghostty with the example above. Open a local Zig file of up to 8192 bytes or edit the example. Enter one argument per line and supply standard input if your program reads it.
 
-At the terminal prompt, type `run` or `reset` and press Enter. Use Left and Right to edit, Home and End to jump, and Up and Down to recall commands or return to your draft. The prompt accepts 64 printable ASCII characters and remembers ten commands in this tab. Pasting never submits a command. The focused block uses Ghostty Web 0.4’s fixed 530 ms blink interval.
+At the terminal prompt, type `run` or `reset` and press Enter. Use Left and Right to edit, Home and End to jump, and Up and Down to recall commands or return to your draft. The prompt accepts 64 printable ASCII characters and remembers ten commands in this tab. Pasting never submits a command. The block marks the insertion point. It fades out over 500 ms and back in over 500 ms. It stays solid when the terminal loses focus or you prefer reduced motion.
 
 The browser compiles Zig to WebAssembly and models the cache for one file in memory. Each run gets a new worker with a 20-second limit. Changing only the arguments or input reuses the compiled program. Use the native runner for plugins, tracked dependencies and host files.
 

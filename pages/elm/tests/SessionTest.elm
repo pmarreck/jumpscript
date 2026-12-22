@@ -19,6 +19,13 @@ suite =
                     |> LineEditor.feed "[Du\u{000D}"
                     |> Tuple.second
                     |> Expect.equal [ "run" ]
+        , test "the narrow terminal wraps the insertion point after 26 cells" <|
+            \_ ->
+                LineEditor.init { limit = 64, historyLimit = 10 }
+                    |> LineEditor.feed "abcdefghijklmnopqrstuvwxyz!\u{001B}[D"
+                    |> Tuple.first
+                    |> LineEditor.position { columns = 26, prefix = 2 }
+                    |> Expect.equal { row = 1, column = 2 }
         , test "the first run compiles the edited source" <|
             \_ ->
                 Session.start "edited" Nothing

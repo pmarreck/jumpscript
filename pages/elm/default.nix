@@ -2,7 +2,7 @@
 { pkgs ? import <nixpkgs> { } }:
 let
   elm = pkgs.elmPackages.elm;
-  editor = pkgs.callPackage ./nix/line-editor.nix {};
+  editor = pkgs.callPackage ../ghostty.nix {};
 in
 pkgs.stdenvNoCC.mkDerivation {
   pname = "jumpscript-ui";

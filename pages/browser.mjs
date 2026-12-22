@@ -96,7 +96,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
 	console.log('Custom argv and cached arguments passed')
 	await source.fill(`const std = @import("std");
 pub fn main() void {
-    var bytes: [64]u8 = undefined;
+    var bytes: [1024]u8 = undefined;
     var vec = std.os.wasi.iovec_t{ .base = &bytes, .len = bytes.len };
     var n: usize = 0;
     if (std.os.wasi.fd_read(0, @ptrCast(&vec), 1, &n) == .SUCCESS)
@@ -106,6 +106,12 @@ pub fn main() void {
 	await run.click()
 	await page.getByText('Rebuild', {exact:true}).waitFor()
 	assert.equal(await page.locator('#result').textContent(), 'cobalt sky')
+	const manyLines = 'x\n'.repeat(260) + 'last line'
+	await page.locator('#stdin').fill(manyLines)
+	await run.click()
+	await page.getByText('Cached', {exact:true}).waitFor()
+	assert.deepEqual(errors, [], 'The terminal must accept output longer than one frame')
+	assert.equal(await page.locator('#result').textContent(), manyLines)
 	console.log('Standard input passed')
 	const upload = page.locator('#open-source')
 	await upload.setInputFiles({name:'sample.zig', mimeType:'text/plain', buffer:Buffer.from(initial)})

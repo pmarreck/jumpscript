@@ -36,7 +36,7 @@ type Status
 
 
 type alias Model =
-    { example : Example, source : String, arguments : String, stdin : String, status : Status, cached : Maybe String, serial : Int, terminal : Bool, editor : LineEditor.Editor, invalid : Bool, columns : Int }
+    { example : Example, source : String, arguments : String, stdin : String, status : Status, cached : Maybe String, serial : Int, terminal : Bool, editor : LineEditor.Editor, invalid : Bool }
 
 
 type Msg
@@ -46,7 +46,6 @@ type Msg
     | OpenFile Int
     | Keys String
     | Paste String
-    | Columns Int
     | Unavailable
     | Run
     | Reset
@@ -68,10 +67,10 @@ init : D.Value -> ( Model, Cmd Msg )
 init flags =
     case D.decodeValue (D.map2 Example (D.field "source" D.string) (D.field "transcript" D.string)) flags of
         Ok example ->
-            ( Model example example.source "" "" Ready Nothing 0 True emptyEditor False 36, Cmd.none )
+            ( Model example example.source "" "" Ready Nothing 0 True emptyEditor False, Cmd.none )
 
         Err problem ->
-            ( Model (Example "" "") "" "" "" (Failed (D.errorToString problem)) Nothing 0 False emptyEditor False 36, Cmd.none )
+            ( Model (Example "" "") "" "" "" (Failed (D.errorToString problem)) Nothing 0 False emptyEditor False, Cmd.none )
 
 
 emptyEditor : LineEditor.Editor
@@ -99,9 +98,6 @@ submit line ( model, commands ) =
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        Columns count ->
-            ( { model | columns = max 1 count }, Cmd.none )
-
         Paste raw ->
             ( { model | editor = LineEditor.paste raw model.editor }, Cmd.none )
 
@@ -250,7 +246,6 @@ view model =
                     [ Html.Events.on "unavailable" (D.succeed Unavailable)
                     , id "tty"
                     , Html.Attributes.property "screen" (screen model transcript)
-                    , Html.Events.on "columns" (D.map Columns (D.field "detail" D.int))
                     , Html.Events.on "keys" (D.map Keys (D.field "detail" D.string))
                     , Html.Events.on "insert" (D.map Paste (D.field "detail" D.string))
                     ]
@@ -285,36 +280,23 @@ view model =
 screen : Model -> String -> Encode.Value
 screen model transcript =
     let
-        prompt : String
-        prompt =
-            "> "
-
-        prefix : Int
-        prefix =
-            String.length prompt
-
         line : { text : String, cursor : Int }
         line =
             LineEditor.snapshot model.editor
 
-        point : { row : Int, column : Int }
-        point =
-            LineEditor.position { columns = model.columns, prefix = prefix } model.editor
+        output : List String
+        output =
+            if model.invalid then
+                [ "Type run or reset." ]
+
+            else
+                transcript |> String.trimRight |> String.lines
     in
     Encode.object
-        [ ( "transcript"
-          , Encode.string
-                (if model.invalid then
-                    "Type run or reset."
-
-                 else
-                    transcript
-                )
-          )
-        , ( "prompt", Encode.string prompt )
-        , ( "line", Encode.string line.text )
-        , ( "up", Encode.int ((prefix + String.length line.text) // model.columns - point.row) )
-        , ( "column", Encode.int point.column )
+        [ ( "output", Encode.list Encode.string output )
+        , ( "prefix", Encode.string "> " )
+        , ( "text", Encode.string line.text )
+        , ( "cursor", Encode.int line.cursor )
         ]
 
 

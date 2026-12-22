@@ -27,7 +27,9 @@
       '';
     };
   in {
-    packages = forAllSystems (pkgs: rec {
+    packages = forAllSystems (pkgs: let
+      ghostty = pkgs.callPackage ./pages/ghostty.nix {};
+    in rec {
       default = runnerFor pkgs;
       ui = import ./pages/elm { inherit pkgs; };
       pageDeps = pkgs.callPackage ./pages/deps.nix {};
@@ -37,6 +39,7 @@
         ELM_APP = ui;
       } ''
         cp ${./pages}/*.{mjs,html,png} .
+        cp ${ghostty.renderer} ghostty.mjs
         cp ${./README.md} README.md
         ln -s "$PAGE_DEPS/wasi" wasi
         node generate.mjs
@@ -54,6 +57,9 @@
           mkdir "$out"
           tar xzf ${playwright} -C "$out"
           cp ${./pages}/{layout,browser}.mjs "$out/"
+          cp ${ghostty.renderer} "$out/ghostty.mjs"
+          cp ${ghostty.frames} "$out/frames.mjs"
+          cp ${ghostty.rendererCheck} "$out/renderer-check.mjs"
         '';
       in pkgs.writeShellScriptBin "browser-check" ''
         set -eu

@@ -10,7 +10,7 @@ pkgs.stdenvNoCC.mkDerivation {
     root = ./.;
     fileset = pkgs.lib.fileset.unions [ ./elm.json ./src ./tests ./review/elm.json ./review/src ];
   };
-  postPatch = "cp ${(pkgs.callPackage ./nix/line-editor.nix {}).source} src/LineEditor.elm";
+  postPatch = "cp ${(pkgs.callPackage ../ghostty.nix {}).source} src/LineEditor.elm";
   nativeBuildInputs = [ elm elmPackages.elm-format elmPackages.elm-test-rs elmPackages.elm-review pkgs.nodejs ];
   buildPhase = import ./nix/elm-home.nix {
     inherit pkgs elm;

@@ -1,7 +1,33 @@
 import assert from 'node:assert/strict'
 import {chromium} from './package/index.mjs'
+import {checkPulse} from './frames.mjs'
+import {verifyRenderer} from './renderer-check.mjs'
 import {pathToFileURL} from 'node:url'
 const url = process.argv[2] || pathToFileURL('README.html').href
+
+async function pulse(page) {
+	await page.addInitScript(() => {
+		// Capture the actual prompt at startup without exposing it in production.
+		const define = customElements.define
+		customElements.define = function (name, ...args) {
+			if (name === 'jump-terminal') {
+				const proto = GhosttyWeb.Terminal.prototype
+				const open = proto.open
+				proto.open = function (host) {
+					window.promptTerm = this
+					return open.call(this, host)
+				}
+			}
+			return define.call(this, name, ...args)
+		}
+		window.frameTime = 0
+		performance.now = () => window.frameTime
+	})
+	await page.goto(url)
+	await page.locator('#tty canvas').first().waitFor()
+	const colors = await page.evaluate(`(${checkPulse})(window.promptTerm, document.querySelector('#tty'), t => window.frameTime = t)`)
+	console.log('JumpScript cursor at 0, 250, 500, 750 and 1000 ms', colors)
+}
 
 async function block(page) {
 	// Flush Elm and Ghostty's animation frames on the controlled clock.
@@ -86,14 +112,13 @@ async function editing(page) {
 	console.log('Painted cursor, history, resize, native input and paste passed')
 }
 
-// Advance the browser clock by one Ghostty 0.4 blink interval per sample.
+// Step the pulse clock independently of animation frame scheduling.
 async function cursorCycle(page, expected) {
-	const blinkMs = 530
+	const halfCycle = 500
 	const states = []
-	// Sample after the next paint, away from the interval boundary.
-	await page.clock.runFor(Math.floor(blinkMs / 2))
 	for (const _ of expected) {
-		await page.clock.runFor(blinkMs)
+		await page.evaluate(step => { window.frameTime += step }, halfCycle)
+		await page.clock.runFor(48)
 		states.push(await page.locator('#tty canvas').first().evaluate(canvas => {
 			const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
 			// The terminal theme reserves #a5ff90 for the block.
@@ -110,7 +135,18 @@ async function cursorCycle(page, expected) {
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM})
 try {
-	const prompt = await browser.newPage()
+	for (const deviceScaleFactor of [1, 1.25, 2]) {
+		const sample = await browser.newPage({deviceScaleFactor})
+		const errors = []
+		sample.on('pageerror', error => errors.push(error.message))
+		sample.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text().slice(0,200)) })
+		await pulse(sample)
+		await verifyRenderer(code => sample.evaluate(code))
+		assert.deepEqual(errors, [], 'Renderer errors at scale ' + deviceScaleFactor)
+		await sample.close()
+	}
+	// Keep the block solid for exact cell measurements while editing.
+	const prompt = await browser.newPage({reducedMotion:'reduce'})
 	await editing(prompt)
 	await prompt.close()
 	for (const width of [320,375,1280,3440]) {
@@ -121,6 +157,11 @@ try {
 		await page.goto(url)
 		await page.locator('#tty canvas').first().waitFor()
 		await page.evaluate(() => document.fonts.ready)
+		await page.evaluate(() => {
+			window.frameTime = performance.now()
+			performance.now = () => window.frameTime
+		})
+		await page.clock.runFor(48)
 		const font = await page.locator('#tty canvas').first().evaluate(canvas => canvas.getContext('2d').font)
 		assert.match(font, /"Berkeley Mono", ui-monospace, monospace/)
 		const credit = page.locator('footer a[href="https://usgraphics.com/products/berkeley-mono"]')
@@ -137,6 +178,9 @@ try {
 			await cursorCycle(page, [true, true])
 		} else {
 			await cursorCycle(page, [false, true, false])
+			await page.keyboard.type('r')
+			assert.deepEqual(await block(page), [3, 5], 'Typing at minimum strength restores the block')
+			await page.keyboard.press('Backspace')
 			await page.locator('#source').selectText()
 			assert.ok(await page.locator('#source').evaluate(el => el.selectionEnd > el.selectionStart))
 			await cursorCycle(page, [true, true])
