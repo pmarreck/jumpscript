@@ -45,3 +45,4 @@ Completed PLAN.md items retired by plan-retire, oldest retirement first.
 ## Retired 2026-12-22
 
 - [x] [Now] Finish Ghostty pulse verification, publish Pages (fbf18f4), verify live URLs and reply to Turing (context: docs/plan_context/ghostty-pulse.md, impact: 5, exposure: 10, upfront: 3, carrying: 2, id: 01a29a11c4227123ac99e22f139241f0, commit: a78e28a, done: 2026-12-22T00:27:47.789902774-05:00)
+- [x] [Now] Cold Roc builds print the compiler's "0 errors and 0 warnings ... successfully building" chatter to stderr; show it only on failure (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a293caf0357636be4b9cd527336589, commit: 74149e5, done: 2026-12-22T12:16:43.493066663-05:00)
