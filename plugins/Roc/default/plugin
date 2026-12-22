@@ -105,6 +105,11 @@ resolve_wasi_platform() {
 	(cd "${dir}" && pwd)
 }
 
+# Silence compiler chatter on success; surface diagnostics on failure without temp files.
+quiet_on_success() {
+	printf 'out="$(%s 2>&1)" || { rc=$?; [[ -n "$out" ]] && printf '\''%%s\\n'\'' "$out" >&2; exit "$rc"; }\n' "$1"
+}
+
 meta() {
 	local script_path="${1:-}"
 	if [[ -z "${script_path}" ]]; then
@@ -133,14 +138,16 @@ meta() {
 		fi
 	done
 
+	local build_cmd
 	if [[ "${backend}" == wasm ]]; then
 		local platform wasmtime
 		platform="$(resolve_wasi_platform)"
 		wasmtime="$(resolve_wasmtime)"
+		build_cmd="$(quiet_on_success "'${roc}' build --target=wasm32 --opt=speed --replace-dep ${basic_cli_url} '${platform}/main.roc' \"\$JUMPSCRIPT_SCRIPT\" --output=\"\$JUMPSCRIPT_ARTIFACT\"")"
 		pl_cat <<META
 lang=Roc
 out_rel=wasm/${stem}.wasm
-build_cmd='${roc}' build --target=wasm32 --opt=speed --replace-dep ${basic_cli_url} '${platform}/main.roc' "\$JUMPSCRIPT_SCRIPT" --output="\$JUMPSCRIPT_ARTIFACT" >&2
+build_cmd=${build_cmd}
 rebuild_mode=mtime
 exec_kind=wasm
 runtime_cmd=${wasmtime} run -S inherit-env=y --dir=/ {{artifact}}
@@ -150,19 +157,21 @@ META
 	if [[ "${backend}" == luajit ]]; then
 		local luajit
 		luajit="$(resolve_luajit)"
+		build_cmd="$(quiet_on_success "'${roc}' build --target=luajit \"\$JUMPSCRIPT_SCRIPT\" --output=\"\$JUMPSCRIPT_ARTIFACT\"")"
 		pl_cat <<META
 lang=Roc
 out_rel=lua/${stem}.lua
-build_cmd='${roc}' build --target=luajit "\$JUMPSCRIPT_SCRIPT" --output="\$JUMPSCRIPT_ARTIFACT" >&2
+build_cmd=${build_cmd}
 rebuild_mode=mtime
 exec_kind=lua
 runtime_cmd=${luajit} {{artifact}}
 META
 	else
+		build_cmd="$(quiet_on_success "'${roc}' build --opt=speed \"\$JUMPSCRIPT_SCRIPT\" --output=\"\$JUMPSCRIPT_ARTIFACT\"")"
 		pl_cat <<META
 lang=Roc
 out_rel=bin/${stem}
-build_cmd='${roc}' build --opt=speed "\$JUMPSCRIPT_SCRIPT" --output="\$JUMPSCRIPT_ARTIFACT" >&2
+build_cmd=${build_cmd}
 rebuild_mode=mtime
 exec_kind=bin
 META

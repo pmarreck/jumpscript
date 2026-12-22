@@ -86,7 +86,7 @@ build_cmd="$(meta_field "${meta}" build_cmd)"
 # By default the compiler and the WASI platform are the flake's (store paths).
 meta="$(PATH="${host_dir}" "${plugin}" meta /scripts/hello.wasm.roc 2>"${tmp_root}/flake.err")"
 build_cmd="$(meta_field "${meta}" build_cmd)"
-[[ "${build_cmd}" == "'/nix/store/"*"/bin/roc' build --target=wasm32"* ]] || fail "default compiler must be the flake's roc: '${build_cmd}' ($(cat "${tmp_root}/flake.err"))"
+[[ "${build_cmd}" == *"'/nix/store/"*"/bin/roc' build --target=wasm32"* ]] || fail "default compiler must be the flake's roc: '${build_cmd}' ($(cat "${tmp_root}/flake.err"))"
 [[ "${build_cmd}" == *"--replace-dep ${basic_cli_url} '/nix/store/"*"wasi-basic-cli"*"/main.roc'"* ]] || fail "default WASI platform must be the flake's: '${build_cmd}'"
 
 # An override that does not exist is a clear error, never a fallback.
@@ -111,12 +111,36 @@ for script in hello.lua.roc hello.roc hello.wasm.roc; do
 	mkdir -p "${dir}"
 	cp "${repo_root}/tests/fixtures/${script}" "${dir}/${script}"
 	out="$(PATH="${host_dir}" JUMPSCRIPT_CACHE="${dir}/cache" "${runner}" run Roc "${dir}/${script}" a b c 2>"${dir}/err")"
-	[[ "${out}" == *"Roc hello 3"* ]] || fail "${script}: output '${out}', stderr $(cat "${dir}/err")"
+	err="$(cat "${dir}/err")"
+	[[ "${out}" == *"Roc hello 3"* ]] || fail "${script}: output '${out}', stderr ${err}"
+	[[ -z "${err}" ]] || fail "${script} cold build: expected empty stderr, got '${err}'"
 	before="$(cache_files "${dir}/cache")"
 	out="$(PATH="${host_dir}" JUMPSCRIPT_CACHE="${dir}/cache" "${runner}" run Roc "${dir}/${script}" a 2>"${dir}/err")"
 	[[ "${out}" == *"Roc hello 1"* ]] || fail "${script} cached: output '${out}', stderr $(cat "${dir}/err")"
 	[[ "$(cache_files "${dir}/cache")" == "${before}" ]] || fail "${script} cached: the rerun rewrote cache files"
 done
+
+# Failed builds must still surface compiler diagnostics on stderr and exit
+# with the compiler's non-zero status across all three backends.
+fail_roc="${tmp_root}/fail-roc"
+printf '#!/usr/bin/env bash\necho "roc-stdout-diag"\necho "roc-stderr-diag" >&2\nexit 23\n' > "${fail_roc}"
+chmod +x "${fail_roc}"
+for script in bad.roc bad.lua.roc bad.wasm.roc; do
+	dir="${tmp_root}/${script}.d"
+	mkdir -p "${dir}"
+	printf '#!/usr/bin/env -S jumpscript Roc\nbroken\n' > "${dir}/${script}"
+	out="$(PATH="${host_dir}" JUMPSCRIPT_ROC="${fail_roc}" JUMPSCRIPT_ROC_WASI_PLATFORM="${stub_platform}" JUMPSCRIPT_CACHE="${dir}/cache" "${runner}" run Roc "${dir}/${script}" 2>"${dir}/err")"
+	status=$?
+	err="$(cat "${dir}/err")"
+	[[ ${status} -eq 23 && -z "${out}" && "${err}" == *"roc-stdout-diag"* && "${err}" == *"roc-stderr-diag"* ]] || fail "${script} failed build: status=${status}, stdout='${out}', stderr='${err}'"
+done
+dir="${tmp_root}/real-bad.d"
+mkdir -p "${dir}"
+sed 's/List.len(args)/undefined_roc_symbol/' "${repo_root}/tests/fixtures/hello.roc" > "${dir}/bad.roc"
+out="$(PATH="${host_dir}" JUMPSCRIPT_CACHE="${dir}/cache" "${runner}" run Roc "${dir}/bad.roc" 2>"${dir}/err")"
+status=$?
+err="$(cat "${dir}/err")"
+[[ ${status} -ne 0 && -z "${out}" && "${err}" == *"undefined_roc_symbol"* ]] || fail "real failed Roc build: status=${status}, stdout='${out}', stderr='${err}'"
 
 # Default runtimes come from the plugin flake (a store path), never from PATH,
 # which may well hold its own luajit or wasmtime.
