@@ -11,3 +11,6 @@ zig-pkg
 /inbox/
 
 elm-stuff/
+
+# Local session handoffs
+HANDOFF*

@@ -14,7 +14,7 @@ const pieces = {
 	ELM: read(process.env.ELM_APP + "/elm.min.js"),
 	META: JSON.stringify({schema:1, kind:"guide", title:"JumpScript", sources:["README.md"]}).replaceAll("<", "\\u003c"),
 	GHOSTTY: asset("ghostty/dist/ghostty-web.umd.cjs"),
-	LICENSE: escape(["LineEditor v1", read(process.env.ELM_APP + "/LineEditor-LICENSE"), "ghostty-web", asset("ghostty/LICENSE"), "Ghostty, Zig, zigcc/play", asset("licenses"), "@bjorn3/browser_wasi_shim", asset("wasi/LICENSE-MIT")].join("\n")),
+	LICENSE: escape(["Ghostty renderer and LineEditor v1", read(process.env.ELM_APP + "/LineEditor-LICENSE"), "ghostty-web", asset("ghostty/LICENSE"), "Ghostty, Zig, zigcc/play", asset("licenses"), "@bjorn3/browser_wasi_shim", asset("wasi/LICENSE-MIT")].join("\n")),
 	WORKER: bundle("worker.mjs"),
 	MAIN: bundle("main.mjs"),
 	KIT: "self.kit={" + assets.join(",") + "}",

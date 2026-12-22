@@ -18,9 +18,9 @@ test('the demo offers a way to stop a running program', () => {
 	assert.ok(readFileSync('README.html','utf8').includes('id="stop"'))
 })
 
-test('the shared Elm line editor ships with its MIT notice', () => {
+test('the shared renderer and Elm editor ship with their MIT notice', () => {
 	const html = readFileSync('README.html', 'utf8')
-	assert.ok(html.includes('LineEditor v1\nMIT License\n\nCopyright (c) 2025 Peter Marreck'))
+	assert.ok(html.includes('Ghostty renderer and LineEditor v1\nMIT License\n\nCopyright (c) 2025 Peter Marreck'))
 })
 
 test('Ghostty and the offline runtime ship with license notices', () => {

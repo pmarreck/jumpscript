@@ -4,11 +4,11 @@ Open work for jumpscript, highest priority first. Managed with the planning-work
 Legacy items of unknown age received IDs on 2026-12-20.
 
 ## Now
-- [ ] Use the shared Ghostty renderer once xattr_stream publishes its tested pin, verify painted pulse frames, then republish Pages (impact: 5, exposure: 10, upfront: 7, carrying: 2, id: 01a294da9c52765bb7545578b3fbe8e7)
 - [ ] Cold Roc builds print the compiler's "0 errors and 0 warnings ... successfully building" chatter to stderr; show it only on failure (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a293caf0357636be4b9cd527336589)
 - [ ] Toolchain pins (BDFN walking brief V3, 2026-10-06): repository-level pins are each plugin's own flake.nix and flake.lock, a CLI command updates them, a script may override with a nixpkgs commit hash in a comment; draft the lookup rules for BDFN, then implement (INTENT.md) (impact: 5, exposure: 5, upfront: 7, carrying: 4, context: docs/plan_context/toolchain_pins.md, id: 01a10f5e4a007000801cf214cf8748c4)
 - [ ] Offline runs: a warm script runs and rebuilds with networking disabled; add a test that runs it in a network namespace, and fix what needs the network (INTENT.md) (impact: 5, exposure: 5, upfront: 4, carrying: 2, id: 01a293caf06170d89e5f709ef8ae5857)
 - [ ] Crystal: return from crystal_1_18 to the default once Crystal fixes its overflow on machines with 128 or more CPUs (impact: 5, exposure: 1, upfront: 2, carrying: 2, context: docs/plan_context/macos.md, id: 01a293caf06d766b83c388ef436ec5ac)
+- [ ] Paused by Peter after the Ghostty pulse browser tests passed. When resumed, finish native and Nix checks, publish Pages, verify live and reply to Turing (context: docs/plan_context/ghostty-pulse.md, impact: 5, exposure: 10, upfront: 3, carrying: 2, id: 01a29a11c4227123ac99e22f139241f0)
 
 ## Next
 - [ ] Dependency tracking for the remaining languages (WAT module graphs, language package managers); C headers, Nim includes, Rust modules, Crystal requires, Idris imports, Lean modules, Zig imports and D modules are tracked (impact: 5, exposure: 5, upfront: 7, carrying: 4, id: 01a293caf07771acb6c03d75575e18e6)
@@ -26,3 +26,4 @@ Legacy items of unknown age received IDs on 2026-12-20.
 
 ## Later
 - [ ] Elixir daemon: lifecycle (jumpscript elixir start|stop|status), socket permissions, key-based caching, IO streaming (impact: 5, exposure: 1, upfront: 8, carrying: 6, id: 01a293caf1227335b4ce07090193d1e5)
+- Test WASI support for the plugin and shell processes that src/main.zig launches in runMeta and build before replacing the Zig-only browser worker in pages/worker.mjs (impact: 5, exposure: 5, upfront: 10, carrying: 8, id: 01a299cbc2a97833848df8670774ce9f)

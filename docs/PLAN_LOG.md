@@ -37,3 +37,7 @@ Completed PLAN.md items retired by plan-retire, oldest retirement first.
 - [x] [Now] Keep the Ghostty prompt caret hidden and blink the block only while the terminal has active keyboard focus (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a294842f06799da99a086eaa56859f, done: 2026-12-20T12:52:07.094305081-05:00)
 - [x] [Now] Verify and publish the focused Ghostty cursor on both Pages URLs (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a2949fc36a7326a4df3546c254db9b, done: 2026-12-20T14:30:23.872941569-05:00)
 - [x] [Now] Preserve terminal drag selection and scroll position when focus enters the prompt, then publish and verify the README (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a294cf69e1739ca8c6f9b53a7dd9fe, done: 2026-12-20T14:47:10.002751861-05:00)
+
+## Retired 2026-12-21
+
+- [x] [Now] Integrate the shared Ghostty renderer at 9bc6368 and verify the five pulse frames in the interactive README at three display scales (impact: 5, exposure: 10, upfront: 7, carrying: 2, id: 01a294da9c52765bb7545578b3fbe8e7, done: 2026-12-21T13:58:37.904699723-05:00)

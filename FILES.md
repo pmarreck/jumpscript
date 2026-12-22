@@ -104,4 +104,6 @@
 | `pages/elm/nix/elm-home.nix`, `pages/elm/nix/test-runner-srcs.nix` | Prepare the offline Elm package registry and test runner. | Codex (2026-12-20) |
 | `pages/elm/review/elm.json`, `pages/elm/review/elm-srcs.nix`, `pages/elm/review/src/ReviewConfig.elm` | Elm review rules and dependencies. | Codex (2026-12-20) |
 | `pages/elm/default.nix`, `pages/elm/src/Main.elm` | Optimized Elm application and its browser controls, run state and worker ports. | Codex (2026-12-20) |
-| `pages/elm/nix/line-editor.nix` | Shared terminal line editor source and MIT license pins. | Codex (2026-12-20) |
+| `pages/ghostty.nix` | Shared terminal renderer, editor, browser checks and MIT license pins. | Codex (2026-12-21) |
+| `docs/plan_context/ghostty-pulse.md` | Pulse verification results and paused release handoff. | Codex (2026-12-21) |
+| `HANDOFF-*.md` | Local session notes, ignored by Git. | Codex (2026-12-21) |
