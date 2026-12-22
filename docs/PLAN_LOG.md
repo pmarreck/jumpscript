@@ -41,3 +41,7 @@ Completed PLAN.md items retired by plan-retire, oldest retirement first.
 ## Retired 2026-12-21
 
 - [x] [Now] Integrate the shared Ghostty renderer at 9bc6368 and verify the five pulse frames in the interactive README at three display scales (impact: 5, exposure: 10, upfront: 7, carrying: 2, id: 01a294da9c52765bb7545578b3fbe8e7, done: 2026-12-21T13:58:37.904699723-05:00)
+
+## Retired 2026-12-22
+
+- [x] [Now] Finish Ghostty pulse verification, publish Pages (fbf18f4), verify live URLs and reply to Turing (context: docs/plan_context/ghostty-pulse.md, impact: 5, exposure: 10, upfront: 3, carrying: 2, id: 01a29a11c4227123ac99e22f139241f0, commit: a78e28a, done: 2026-12-22T00:27:47.789902774-05:00)
